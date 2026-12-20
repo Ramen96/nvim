@@ -1,139 +1,76 @@
-# 💤 LazyVim
+# nvim
 
-## Auto-Install Dependencies
+My Neovim config, built on [LazyVim](https://lazyvim.org). It runs on Linux and macOS, and it is also the editor in [hyprforge](https://github.com/Ramen96/hyprforge).
+
+- **Colours follow the terminal.** The `ghostty` colorscheme asks the terminal for its palette and builds the theme from it, with a transparent background. Change your Ghostty theme and Neovim follows, locally or over SSH.
+- **Languages:** Python, Rust, C/C++, CMake, TypeScript, Tailwind, Angular, Docker, CSS and C#.
+- **AI:** Claude Code in a split and the Avante chat sidebar, both using your Claude Code login (see below).
+- **Images and PDFs** open inside Neovim.
 
 ---
 
-Run this one-liner to automatically detect your OS and install all dependencies:
+## Install
+
+Neovim 0.12 or newer is needed (the terminal colour query uses `nvim_ui_send`). Both installers install it.
+
+**Linux (Arch, CachyOS and other Arch-based systems):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Ramen96/dotfiles/main/Config/nvim-setup/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Ramen96/nvim/main/install-linux.sh | bash
 ```
 
-> Supports macOS (Apple Silicon), Arch Linux, Ubuntu, Debian, and Raspberry Pi OS.
-
-Optional flags:
-
-| Flag | Description |
-|------|-------------|
-| `--dry-run` | Print what would be done without making any changes |
-| `--skip-docker` | Skip Docker installation |
-| `--skip-lsp` | Skip LSP & formatter installation |
-| `--skip-post` | Skip the post-install script |
-
-> **Note (fresh Ubuntu machines):** `stylua` and `shfmt` are installed via `cargo` and `go install` respectively rather than apt, since the apt versions are outdated. On a completely fresh machine, Rust and Go are installed earlier in the same script run, but may not be in your current shell's PATH yet. If either tool shows as missing after the install completes, simply re-run the script — everything else will be skipped as already installed and only the missing tools will be picked up.
-
----
-
-## Manual Installation
-
----
-
-### macOS (Apple Silicon)
+**macOS (needs [Homebrew](https://brew.sh)):**
 
 ```bash
-# Core Tools & Build Essentials
-brew install git lazygit fd ripgrep cmake gcc
-
-# Language Runtimes & Compilers
-brew install llvm rustup golang
-
-# Node.js via nvm (recommended)
-curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
-nvm install --lts
-
-# Docker (Desktop or Colima)
-brew install docker docker-compose
-
-# LSPs & Formatters
-brew install pyright ruff shellcheck shfmt
-
-# stylua via cargo (brew formula is often outdated)
-cargo install stylua
+curl -fsSL https://raw.githubusercontent.com/Ramen96/nvim/main/install-macos.sh | bash
 ```
 
----
+The installer shows what it will do and asks before changing anything. It:
 
-### Arch Linux (x86_64)
+1. Installs the packages the plugins need, with pacman or Homebrew, skipping what you already have.
+2. Installs rust-analyzer: as a rustup component if you use rustup, otherwise as a package.
+3. Installs Claude Code and the Avante bridge into `~/.local/bin`, if they're missing.
+4. Clones this repo into `~/.config/nvim`. An existing config is moved to `~/.config/nvim.bak-<date>` first, and an existing clone of this repo is updated instead.
+5. Installs the plugins at the versions pinned in `lazy-lock.json`.
+
+The first time you open `nvim`, Mason installs the language servers and Tree-sitter builds its parsers, which takes a minute.
+
+| Setting | What it does |
+|---------|--------------|
+| `NVIM_YES=1` | Don't ask before installing |
+| `NVIM_NO_AI=1` | Skip Claude Code and the Avante bridge |
+| `NVIM_REPO=<url>` | Clone from another URL, for a fork |
+
+For example: `curl -fsSL …/install-linux.sh | NVIM_NO_AI=1 bash`.
+
+### Updating
 
 ```bash
-# Core Tools & Build Essentials
-sudo pacman -S git lazygit fd ripgrep cmake base-devel
-
-# Language Runtimes & Compilers
-sudo pacman -S clang lldb rustup go
-
-# Node.js via nvm (recommended)
-curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
-nvm install --lts
-
-# Docker
-sudo pacman -S docker docker-compose
-
-# LSPs & Formatters (shellcheck and shfmt from official repos)
-sudo pacman -S shellcheck shfmt
-
-# stylua, pyright, ruff from AUR
-yay -S stylua pyright ruff
+git -C ~/.config/nvim pull
 ```
+
+Then run `:Lazy restore` in Neovim to move the plugins to the versions in `lazy-lock.json`. Running the installer again does the same, plus any new packages.
+
+### With hyprforge
+
+hyprforge includes this repo as a git submodule at `.config/nvim`, so it is installed along with the rest of hyprforge. In that case the installer leaves `~/.config/nvim` alone: hyprforge decides which version is checked out.
 
 ---
 
-### Ubuntu / Raspberry Pi OS (aarch64)
+## What gets installed
 
-```bash
-# Core Tools & Build Essentials
-sudo apt update
-sudo apt install -y git ripgrep fd-find gcc build-essential cmake python3-pip
+| | Linux (pacman) | macOS (Homebrew) |
+|---|---|---|
+| Editor | `neovim` | `neovim` |
+| Search, git UI, parsers | `ripgrep` `fd` `lazygit` `tree-sitter-cli` | `ripgrep` `fd` `lazygit` `tree-sitter-cli` |
+| Build and download tools | `git` `curl` `unzip` `tar` `gzip` `gcc` `make` | from the Command Line Tools |
+| Language servers (via Mason) | `nodejs` `npm` `python` | `node` (python3 from the Command Line Tools) |
+| C/C++ | `clang` (clangd) `cmake` | `cmake` (clangd comes from Mason) |
+| Rust | `rust-analyzer` | `rust-analyzer` |
+| Images and PDFs | `imagemagick` `ghostscript` | `imagemagick` `ghostscript` |
+| Clipboard | `wl-clipboard` | built in |
 
-# Lazygit (manual install — apt version is outdated)
-LAZYGIT_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep '"tag_name"' | sed 's/.*"v\([^"]*\)".*/\1/')
-curl -Lo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_arm64.tar.gz"
-tar xf /tmp/lazygit.tar.gz -C /tmp lazygit
-sudo install /tmp/lazygit /usr/local/bin
-
-# Language Runtimes & Compilers
-sudo apt install -y clangd
-
-# Go (from go.dev — apt version is too outdated)
-GO_VER=$(curl -fsSL "https://go.dev/VERSION?m=text" | head -1)
-curl -Lo /tmp/go.tar.gz "https://go.dev/dl/${GO_VER}.linux-arm64.tar.gz"
-sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf /tmp/go.tar.gz
-echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.profile && source ~/.profile
-
-# Rust
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source ~/.cargo/env
-
-# Node.js via nvm (recommended)
-curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/HEAD/install.sh | bash
-nvm install --lts
-
-# Docker
-sudo apt install -y docker.io docker-compose
-
-# LSPs & Formatters
-sudo apt install -y shellcheck
-
-# shfmt via go install (not reliably available in Ubuntu 24.04 apt)
-go install mvdan.cc/sh/v3/cmd/shfmt@latest
-
-# stylua via cargo (apt version is outdated)
-cargo install stylua
-
-# Python LSPs
-pip3 install --break-system-packages pyright ruff flake8
-```
-
----
-
-### Post-Install Requirements
-
-1. **Rust:** Run `rustup default stable` after installing to initialize the toolchain.
-2. **Docker:** On Linux, run `sudo usermod -aG docker $USER` so Neovim can access the Docker socket without sudo. Log out and back in for the group change to take effect.
-3. **Node:** Ensure Node.js and NPM are installed — the auto-installer uses nvm. If you installed manually, make sure `node` and `npm` are in your PATH. Your Tailwind and Angular extras depend on these.
-4. **Tree-sitter:** After installing Node/NPM, run `npm install -g tree-sitter-cli` to allow Neovim to compile language parsers.
-5. **PATH (Ubuntu):** If `shfmt`, `stylua`, or Go tools aren't found after install, make sure `~/.cargo/bin` and `$(go env GOPATH)/bin` are in your PATH. Adding these to `~/.profile` or `~/.bashrc` and sourcing it will fix it.
+C# is set up for `roslyn_ls`, which isn't in Mason's main registry and needs the .NET SDK, so the installers don't add it.
 
 ---
 
@@ -179,8 +116,8 @@ A Cursor-style chat sidebar. It drives Claude Code through ACP and **asks permis
 
 ### Setup Notes
 
-1. **Claude Code:** install it and log in once with `claude`.
-2. **Avante bridge:** `npm install -g @zed-industries/claude-agent-acp` (lets Avante talk to Claude Code).
+1. **Claude Code:** the installers add it with Claude's own installer (`curl -fsSL https://claude.ai/install.sh | bash`). Log in once by running `claude`.
+2. **Avante bridge:** `claude-agent-acp`, which lets Avante talk to Claude Code. The installers put it in `~/.local/bin`; by hand: `npm install -g --prefix ~/.local @agentclientprotocol/claude-agent-acp` (it was renamed from `@zed-industries/claude-agent-acp`, which no longer gets updates).
 3. **Avante build:** uses `bash build.sh` to download prebuilt libraries, because building from source (`make`) needs a recent Rust toolchain.
 4. **Extra dependencies:** current Avante needs `plenary.nvim`, `mega.cmdparse` and `mega.logging`; they're listed in `lua/plugins/ai.lua` since LazyVim's extra doesn't include them yet.
 
@@ -192,4 +129,4 @@ A Cursor-style chat sidebar. It drives Claude Code through ACP and **asks permis
 
 ---
 
-`lua/plugins/image.lua` enables the snacks.nvim image viewer: opening a `.png`, `.jpg`, `.gif`, `.webp`, `.heic`, etc. shows the image (Ghostty supports it natively). Needs ImageMagick (`brew install imagemagick`); PDFs also need Ghostscript (`brew install ghostscript`).
+`lua/plugins/image.lua` enables the snacks.nvim image viewer: opening a `.png`, `.jpg`, `.gif`, `.webp`, `.heic`, etc. shows the image (Ghostty supports it natively). Needs ImageMagick; PDFs also need Ghostscript. Both installers include them.

@@ -6,9 +6,10 @@ return {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
-        -- Use the system clangd (from the clang package) instead of Mason's copy
+        -- Use the system clangd (Linux: the clang package) when there is one, otherwise Mason's
+        -- copy (macOS keeps clangd inside Xcode, off the PATH)
         clangd = {
-          mason = false,
+          mason = vim.fn.executable("clangd") == 0,
         },
       },
     },
