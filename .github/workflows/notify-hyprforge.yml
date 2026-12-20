@@ -1,0 +1,26 @@
+# Tells hyprforge (github.com/Ramen96/hyprforge) that this config changed, so its
+# update-nvim workflow moves its Neovim submodule to the new commit right away.
+#
+# Needs a secret called HYPRFORGE_TOKEN: a fine-grained personal access token with access to
+# the hyprforge repo only and "Contents: Read and write". Without it this step is skipped,
+# and hyprforge still picks up changes on its daily run.
+name: Notify hyprforge
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the nvim-updated event
+        env:
+          GH_TOKEN: ${{ secrets.HYPRFORGE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "No HYPRFORGE_TOKEN secret: skipping. hyprforge updates on its daily run instead."
+            exit 0
+          fi
+          gh api repos/Ramen96/hyprforge/dispatches -f event_type=nvim-updated
+          echo "hyprforge notified."
