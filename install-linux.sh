@@ -66,8 +66,13 @@ if $ai; then
     command -v claude >/dev/null || echo "  - install Claude Code (claude.ai/install.sh) into ~/.local/bin"
     command -v claude-agent-acp >/dev/null || echo "  - install the Avante bridge (claude-agent-acp) into ~/.local with npm"
 fi
-if [[ -e $CONFIG || -L $CONFIG ]]; then
-    echo "  - update the config in $CONFIG, or move what's there aside and clone this one"
+superproject=$(git -C "$CONFIG" rev-parse --show-superproject-working-tree 2>/dev/null || true)
+if [[ -n $superproject ]]; then
+    echo "  - leave the config in $CONFIG as it is (it's part of $superproject)"
+elif [[ $(repo_id "$(git -C "$CONFIG" remote get-url origin 2>/dev/null)") == "$(repo_id "$REPO")" ]]; then
+    echo "  - update the config in $CONFIG (git pull)"
+elif [[ -e $CONFIG || -L $CONFIG ]]; then
+    echo "  - move the config in $CONFIG aside to $CONFIG.bak-<date>, then clone this one there"
 else
     echo "  - clone the config into $CONFIG"
 fi
@@ -111,9 +116,9 @@ fi
 
 # ---- the config --------------------------------------------------------------
 say "Config"
-if [[ -n $(git -C "$CONFIG" rev-parse --show-superproject-working-tree 2>/dev/null) ]]; then
+if [[ -n $superproject ]]; then
     # A submodule of another repo (hyprforge): that repo decides which version is checked out
-    ok "$CONFIG is part of $(git -C "$CONFIG" rev-parse --show-superproject-working-tree); leaving it as it is"
+    ok "$CONFIG is part of $superproject; leaving it as it is"
 elif [[ $(repo_id "$(git -C "$CONFIG" remote get-url origin 2>/dev/null)") == "$(repo_id "$REPO")" ]]; then
     if git -C "$CONFIG" pull --ff-only --quiet; then
         ok "Updated $CONFIG"
